@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Startup Tracker</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  body{background:#030712;color:#f9fafb;font-family:system-ui,sans-serif;margin:0;}
+  ::-webkit-scrollbar{width:6px;height:6px;}
+  ::-webkit-scrollbar-track{background:#111827;}
+  ::-webkit-scrollbar-thumb{background:#374151;border-radius:3px;}
+  ::-webkit-scrollbar-thumb:hover{background:#4b5563;}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const {useState,useRef,useEffect}=React;
+
+// ── CONSTANTS ─────────────────────────────────────────────────────────────────
+const DEFAULT_WORKSTREAMS=[
+  {id:"ws1",name:"Admin",color:"bg-purple-700",text:"text-purple-100",dot:"bg-purple-500",border:"border-purple-500"},
+  {id:"ws2",name:"Shareholding",color:"bg-blue-700",text:"text-blue-100",dot:"bg-blue-500",border:"border-blue-500"},
+  {id:"ws3",name:"Investment and Financials",color:"bg-emerald-700",text:"text-emerald-100",dot:"bg-emerald-500",border:"border-emerald-500"},
+  {id:"ws4",name:"Go To Market Strategy",color:"bg-orange-700",text:"text-orange-100",dot:"bg-orange-500",border:"border-orange-500"},
+  {id:"ws5",name:"Technology",color:"bg-cyan-700",text:"text-cyan-100",dot:"bg-cyan-500",border:"border-cyan-500"},
+  {id:"ws6",name:"Experience",color:"bg-pink-700",text:"text-pink-100",dot:"bg-pink-500",border:"border-pink-500"},
+  {id:"ws7",name:"Research",color:"bg-indigo-700",text:"text-indigo-100",dot:"bg-indigo-500",border:"border-indigo-500"},
+];
+const DEFAULT_STATUSES=[
+  {id:"s1",name:"Not Started",badge:"bg-slate-700 text-slate-300",board:"border-slate-500"},
+  {id:"s2",name:"Scheduled - TBD upcoming",badge:"bg-sky-900 text-sky-300",board:"border-sky-500"},
+  {id:"s3",name:"Ongoing",badge:"bg-blue-700 text-blue-100",board:"border-blue-500"},
+  {id:"s4",name:"Pending Ext Factors",badge:"bg-yellow-800 text-yellow-200",board:"border-yellow-500"},
+  {id:"s5",name:"Complete",badge:"bg-gray-700 text-gray-400 italic",board:"border-gray-500"},
+  {id:"s6",name:"Complete - RR",badge:"bg-green-600 text-white font-bold",board:"border-green-400"},
+  {id:"s7",name:"Archived",badge:"bg-gray-900 text-gray-600",board:"border-gray-700"},
+];
+const DEFAULT_MEMBERS=[
+  {id:"m1",name:"Nicole",bg:"bg-yellow-500",text:"text-yellow-900"},
+  {id:"m2",name:"Matty",bg:"bg-green-600",text:"text-green-100"},
+  {id:"m3",name:"James",bg:"bg-red-600",text:"text-red-100"},
+  {id:"m4",name:"Will",bg:"bg-blue-600",text:"text-blue-100"},
+  {id:"m5",name:"Unassigned",bg:"bg-slate-600",text:"text-slate-100"},
+];
+const DEFAULT_EPICS=["1. Investment Info","2. Founders & Shareholding","3. Corporate Info","4. Banking & Finance","5. Legal & Contracts","6. Employees & HR","7. Financial & Tax","8. IP & Tech","9. Commercial","10. Compliance & Regulatory"];
+const COLOR_OPTIONS=[
+  {bg:"bg-red-600",dot:"bg-red-500",border:"border-red-500",color:"bg-red-700",text:"text-red-100",label:"Red"},
+  {bg:"bg-orange-600",dot:"bg-orange-500",border:"border-orange-500",color:"bg-orange-700",text:"text-orange-100",label:"Orange"},
+  {bg:"bg-yellow-500",dot:"bg-yellow-400",border:"border-yellow-400",color:"bg-yellow-600",text:"text-yellow-900",label:"Yellow"},
+  {bg:"bg-green-600",dot:"bg-green-500",border:"border-green-500",color:"bg-green-700",text:"text-green-100",label:"Green"},
+  {bg:"bg-emerald-600",dot:"bg-emerald-500",border:"border-emerald-500",color:"bg-emerald-700",text:"text-emerald-100",label:"Emerald"},
+  {bg:"bg-cyan-600",dot:"bg-cyan-500",border:"border-cyan-500",color:"bg-cyan-700",text:"text-cyan-100",label:"Cyan"},
+  {bg:"bg-blue-600",dot:"bg-blue-500",border:"border-blue-500",color:"bg-blue-700",text:"text-blue-100",label:"Blue"},
+  {bg:"bg-indigo-600",dot:"bg-indigo-500",border:"border-indigo-500",color:"bg-indigo-700",text:"text-indigo-100",label:"Indigo"},
+  {bg:"bg-purple-600",dot:"bg-purple-500",border:"border-purple-500",color:"bg-purple-700",text:"text-purple-100",label:"Purple"},
+  {bg:"bg-pink-600",dot:"bg-pink-500",border:"border-pink-500",color:"bg-pink-700",text:"text-pink-100",label:"Pink"},
+  {bg:"bg-slate-600",dot:"bg-slate-500",border:"border-slate-500",color:"bg-slate-700",text:"text-slate-100",label:"Slate"},
+  {bg:"bg-gray-600",dot:"bg-gray-500",border:"border-gray-500",color:"bg-gray-700",text:"text-gray-100",label:"Gray"},
+];
+const PRIORITIES=["URGENT","High","Medium","Low","N/A"];
+const PRIORITY_STYLE={
+  "URGENT":{badge:"bg-red-600 text-white font-bold",order:0},
+  "High":{badge:"bg-orange-600 text-white font-semibold",order:1},
+  "Medium":{badge:"bg-yellow-700 text-yellow-100",order:2},
+  "Low":{badge:"bg-slate-700 text-slate-300",order:3},
+  "N/A":{badge:"bg-gray-900 text-gray-600",order:4},
+};
+const DAY_PX=12,ROW_H=36,LABEL_W=220;
+const TODAY=new Date();
+const ACTIVE_STATUSES=["Ongoing","Scheduled - TBD upcoming","Pending Ext Factors","Complete - RR"];
+
+// ── DATE HELPERS ──────────────────────────────────────────────────────────────
+function parseDate(s){if(!s)return null;const d=new Date(s+"T00:00:00");return isNaN(d.getTime())?null:d;}
+function fmtDate(d){if(!d)return "";return d.toISOString().split("T")[0];}
+function fmtDisplay(d){if(!d)return "";return d.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"});}
+function fmtShort(d){if(!d)return "";return d.toLocaleDateString("en-GB",{day:"numeric",month:"short"});}
+function fmtTime(d){if(!d)return "";return d.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"});}
+function addDays(d,n){const r=new Date(d);r.setDate(r.getDate()+n);return r;}
+function diffDays(a,b){return Math.round((b.getTime()-a.getTime())/86400000);}
+function getMondaysInRange(start,end){const mon=[];let d=new Date(start);const dow=d.getDay();if(dow!==1)d.setDate(d.getDate()+(dow===0?1:8-dow));while(d<=end){mon.push(new Date(d));d=addDays(d,7);}return mon;}
+function getNextThursday(from){const d=new Date(from);const diff=(4-d.getDay()+7)%7||7;d.setDate(d.getDate()+diff);return d;}
+function getLastThursday(from){const d=new Date(from);const dow=d.getDay();d.setDate(d.getDate()-(dow>=4?dow-4:dow+3));return d;}
+function taskProgress(t){if(!t.checklist||!t.checklist.length)return null;return Math.round(t.checklist.filter(c=>c.done).length/t.checklist.length*100);}
+function isActive(t){return ACTIVE_STATUSES.includes(t.status);}
+
+// ── GOOGLE SHEETS CLIENT (direct fetch — works outside Claude sandbox) ────────
+function createSheetsClient(scriptUrl){
+  const url=scriptUrl.replace(/\/+$/,"");
+  async function req(action,payload){
+    const r=await fetch(url,{
+      method:"POST",
+      headers:{"Content-Type":"text/plain"},
+      body:JSON.stringify(Object.assign({action},payload||{}))
+    });
+    if(!r.ok)throw new Error("HTTP "+r.status);
+    const json=await r.json();
+    if(json.error)throw new Error(json.error);
+    return json;
+  }
+  return{
+    ping(){return req("ping");},
+    read(sheet){return req("read",{sheet});},
+    write(sheet,data){return req("write",{sheet,data});},
+  };
+}
+
+// ── SMALL UI ──────────────────────────────────────────────────────────────────
+function Avatar({member}){const m=member||{name:"?",bg:"bg-slate-600",text:"text-white"};return React.createElement("span",{className:m.bg+" "+m.text+" w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0"},m.name[0]);}
+function AvatarLg({member}){const m=member||{name:"?",bg:"bg-slate-600",text:"text-white"};return React.createElement("span",{className:m.bg+" "+m.text+" w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0"},m.name[0]);}
+
+function StatusDropdown({value,onChange,statuses}){
+  const[open,setOpen]=useState(false);const ref=useRef();
+  const st=statuses.find(s=>s.name===value)||statuses[0];
+  useEffect(()=>{function h(e){if(ref.current&&!ref.current.contains(e.target))setOpen(false);}document.addEventListener("mousedown",h);return()=>document.removeEventListener("mousedown",h);},[]);
+  return(
+    <div ref={ref} className="relative">
+      <button onClick={e=>{e.stopPropagation();setOpen(o=>!o);}} className={"px-2 py-0.5 rounded text-xs font-semibold cursor-pointer hover:opacity-80 "+st.badge}>{value}</button>
+      {open&&<div className="absolute z-50 top-full left-0 mt-1 bg-gray-900 border border-gray-700 rounded-xl shadow-2xl py-1 min-w-max">
+        {statuses.map(s=><button key={s.id} onClick={e=>{e.stopPropagation();onChange(s.name);setOpen(false);}} className={"w-full text-left px-3 py-1.5 text-xs hover:bg-gray-800 "+(s.name===value?"bg-gray-800":"")}><span className={"px-2 py-0.5 rounded text-xs font-semibold "+s.badge}>{s.name}</span></button>)}
+      </div>}
+    </div>
+  );
+}
+
+// ── RAG ───────────────────────────────────────────────────────────────────────
+function ragStatus(tasks,ws){
+  const active=tasks.filter(t=>t.workstream===ws&&isActive(t));
+  if(!active.length)return "green";
+  const od=active.some(t=>{if(!t.deadline)return false;const d=parseDate(t.deadline);return d&&diffDays(d,TODAY)>0;});
+  const urg=active.some(t=>t.priority==="URGENT"&&t.status==="Not Started");
+  if(od)return "red";if(urg)return "amber";return "green";
+}
+const RAG={red:{dot:"bg-red-500",label:"Needs attention",ring:"ring-red-500/40"},amber:{dot:"bg-yellow-400",label:"At risk",ring:"ring-yellow-400/30"},green:{dot:"bg-green-500",label:"On track",ring:"ring-green-500/20"}};
+function PriorityHeatmap({tasks}){
+  const total=tasks.length;if(!total)return null;
+  const counts={URGENT:0,High:0,Medium:0,Low:0,"N/A":0};
+  tasks.forEach(t=>{const p=t.priority||"N/A";if(counts[p]!==undefined)counts[p]++;});
+  const segs=[{key:"URGENT",color:"bg-red-500"},{key:"High",color:"bg-orange-500"},{key:"Medium",color:"bg-yellow-500"},{key:"Low",color:"bg-slate-500"},{key:"N/A",color:"bg-gray-700"}];
+  return <div className="flex h-2 rounded-full overflow-hidden gap-px mt-2">{segs.map(s=>counts[s.key]>0&&<div key={s.key} title={s.key+": "+counts[s.key]} className={"h-full "+s.color} style={{width:(counts[s.key]/total*100)+"%"}}/>)}</div>;
+}
+
+// ── WORKSTREAM CARD ───────────────────────────────────────────────────────────
+function WorkstreamCard({ws,tasks,jumpToTask,getMember,getStatus}){
+  const[expanded,setExpanded]=useState(true);
+  const at=tasks.filter(t=>t.workstream===ws.name&&isActive(t)).sort((a,b)=>(PRIORITY_STYLE[a.priority||"N/A"].order)-(PRIORITY_STYLE[b.priority||"N/A"].order));
+  if(!at.length)return null;
+  const rag=ragStatus(tasks,ws.name);const ri=RAG[rag];
+  return(
+    <div className={"bg-gray-900 border border-gray-800 rounded-xl overflow-hidden ring-1 "+ri.ring}>
+      <div className="flex items-center justify-between px-4 py-3 border-b border-gray-800 cursor-pointer select-none" onClick={()=>setExpanded(e=>!e)}>
+        <div className="flex items-center gap-3"><div className={"w-3 h-3 rounded-full flex-shrink-0 "+ws.dot}/><span className="font-semibold text-gray-200">{ws.name}</span><span className="text-xs text-gray-500">{at.length} active</span><div className="flex items-center gap-1"><div className={"w-2 h-2 rounded-full "+ri.dot}/><span className="text-xs text-gray-500">{ri.label}</span></div></div>
+        <div className="flex items-center gap-3"><div className="w-24"><PriorityHeatmap tasks={at}/></div><span className="text-gray-500 text-sm">{expanded?"▲":"▼"}</span></div>
+      </div>
+      {expanded&&<div className="divide-y divide-gray-800/60">{at.map(t=>{
+        const mb=getMember(t.assignee);const st=getStatus(t.status);
+        const d=t.deadline?parseDate(t.deadline):null;const od=d&&diffDays(d,TODAY)>0;const prog=taskProgress(t);
+        return(
+          <div key={t.id} className={"flex items-center gap-3 px-4 py-2.5 hover:bg-gray-800/50 cursor-pointer "+(od?"bg-red-950/20":"")} onClick={()=>jumpToTask(t.id)}>
+            <div className={"w-2 h-2 rounded-full flex-shrink-0 "+(t.priority==="URGENT"?"bg-red-500":t.priority==="High"?"bg-orange-500":t.priority==="Medium"?"bg-yellow-500":"bg-gray-600")}/>
+            <span className="flex-1 text-sm text-gray-200 truncate">{t.name}</span>
+            {prog!==null&&<div className="flex items-center gap-1.5 flex-shrink-0"><div className="w-12 h-1.5 bg-gray-800 rounded-full overflow-hidden"><div className={"h-full rounded-full "+(prog===100?"bg-green-500":"bg-indigo-500")} style={{width:prog+"%"}}/></div><span className="text-xs text-gray-500 w-6 text-right">{prog}%</span></div>}
+            <Avatar member={mb}/>
+            <span className={"px-2 py-0.5 rounded text-xs font-semibold flex-shrink-0 "+st.badge}>{t.status}</span>
+            <span className={"text-xs flex-shrink-0 w-20 text-right "+(od?"text-red-400 font-semibold":"text-gray-500")}>{t.deadline?(od?"Overdue":t.deadline):"—"}</span>
+          </div>
+        );
+      })}</div>}
+    </div>
+  );
+}
+
+// ── DASHBOARD ─────────────────────────────────────────────────────────────────
+function Dashboard({tasks,workstreams,members,statuses,jumpToTask,getMember,getWS,getStatus,activityLog}){
+  const total=tasks.length;const complete=tasks.filter(t=>t.status==="Complete"||t.status==="Complete - RR").length;const pct=Math.round(complete/total*100)||0;
+  const lastThu=getLastThursday(TODAY);const nextThu=getNextThursday(TODAY);
+  const overdue=tasks.filter(t=>{if(t.status.includes("Complete")||!t.deadline)return false;const d=parseDate(t.deadline);return d&&diffDays(d,TODAY)>0;}).sort((a,b)=>a.deadline.localeCompare(b.deadline));
+  const unassigned=tasks.filter(t=>!t.assignee||t.assignee==="Unassigned");
+  const upcoming=tasks.filter(t=>{if(t.status.includes("Complete")||!t.deadline)return false;const d=parseDate(t.deadline);if(!d)return false;const diff=diffDays(TODAY,d);return diff>=0&&diff<=14;}).sort((a,b)=>a.deadline.localeCompare(b.deadline));
+  const sinceLastThu=activityLog.filter(e=>{const d=parseDate(e.date);return d&&d>=lastThu;});
+  const activeWS=workstreams.filter(ws=>tasks.some(t=>t.workstream===ws.name&&isActive(t)));
+  const ro={red:0,amber:1,green:2};
+  const sortedWS=[...activeWS].sort((a,b)=>ro[ragStatus(tasks,a.name)]-ro[ragStatus(tasks,b.name)]);
+  return(
+    <div className="w-full">
+      <div className="flex items-center justify-between mb-5 flex-wrap gap-2">
+        <h2 className="text-2xl font-bold">Dashboard</h2>
+        <div className="flex items-center gap-4">
+          <div className="text-right"><div className="text-gray-400 text-xs">Today</div><div className="text-white font-semibold">{TODAY.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}</div></div>
+          <div className="bg-indigo-900/50 border border-indigo-700 rounded-xl px-4 py-2 text-right"><div className="text-indigo-300 text-xs">Next Thursday Meeting</div><div className="text-white font-semibold text-sm">{nextThu.toLocaleDateString("en-GB",{day:"numeric",month:"long"})}</div></div>
+        </div>
+      </div>
+      <div className="bg-gray-900 border border-gray-800 rounded-xl p-4 mb-5"><div className="text-xs text-gray-500 mb-2">Since last Thursday ({fmtShort(lastThu)})</div><div className="flex gap-6 flex-wrap">{[{label:"Completed",val:sinceLastThu.filter(e=>e.type==="task_complete").length,color:"text-green-400"},{label:"Added",val:sinceLastThu.filter(e=>e.type==="task_add").length,color:"text-blue-400"},{label:"Updated",val:sinceLastThu.filter(e=>e.type==="task_update").length,color:"text-yellow-400"}].map(s=><div key={s.label}><span className={"text-2xl font-bold "+s.color}>{s.val}</span><div className="text-gray-500 text-xs mt-0.5">{s.label}</div></div>)}</div></div>
+      <div className="grid grid-cols-2 gap-3 mb-5 md:grid-cols-4">{[{label:"Total",val:total,color:"text-white"},{label:"Complete",val:complete,color:"text-green-400"},{label:"Ongoing",val:tasks.filter(t=>t.status==="Ongoing").length,color:"text-blue-400"},{label:"Active",val:tasks.filter(t=>isActive(t)).length,color:"text-indigo-400"}].map(s=><div key={s.label} className="bg-gray-900 rounded-xl p-4 border border-gray-800"><div className={"text-3xl font-bold "+s.color}>{s.val}</div><div className="text-gray-400 text-sm mt-1">{s.label}</div></div>)}</div>
+      <div className="bg-gray-900 rounded-xl p-4 border border-gray-800 mb-5"><div className="flex justify-between text-sm mb-2"><span className="text-gray-400">Overall Completion</span><span className="font-bold text-white">{pct}%</span></div><div className="h-3 bg-gray-800 rounded-full overflow-hidden"><div className="h-full bg-indigo-500 rounded-full" style={{width:pct+"%"}}/></div></div>
+      <div className="grid grid-cols-1 gap-3 mb-5 md:grid-cols-2">
+        <div className={"bg-gray-900 rounded-xl border p-4 "+(overdue.length?"border-red-800":"border-gray-800")}><div className="flex items-center gap-2 mb-3"><div className={"w-2 h-2 rounded-full "+(overdue.length?"bg-red-500":"bg-gray-600")}/><h3 className="font-semibold text-sm text-gray-200">Overdue</h3><span className={"text-xs px-2 py-0.5 rounded-full font-bold "+(overdue.length?"bg-red-900 text-red-300":"bg-gray-800 text-gray-500")}>{overdue.length}</span></div>{overdue.length===0?<p className="text-gray-600 text-xs">None</p>:<div className="space-y-1.5">{overdue.slice(0,5).map(t=>{const mb=getMember(t.assignee);return <div key={t.id} className="flex items-center gap-2 cursor-pointer hover:bg-gray-800 rounded-lg px-2 py-1 -mx-2" onClick={()=>jumpToTask(t.id)}><Avatar member={mb}/><span className="flex-1 text-xs text-gray-300 truncate">{t.name}</span><span className="text-xs text-red-400 font-semibold">{t.deadline}</span></div>;})}{overdue.length>5&&<p className="text-xs text-gray-500">+{overdue.length-5} more</p>}</div>}</div>
+        <div className={"bg-gray-900 rounded-xl border p-4 "+(unassigned.length?"border-yellow-800":"border-gray-800")}><div className="flex items-center gap-2 mb-3"><div className={"w-2 h-2 rounded-full "+(unassigned.length?"bg-yellow-400":"bg-gray-600")}/><h3 className="font-semibold text-sm text-gray-200">Unassigned</h3><span className={"text-xs px-2 py-0.5 rounded-full font-bold "+(unassigned.length?"bg-yellow-900 text-yellow-300":"bg-gray-800 text-gray-500")}>{unassigned.length}</span></div>{unassigned.length===0?<p className="text-gray-600 text-xs">All assigned.</p>:<div className="space-y-1.5">{unassigned.slice(0,5).map(t=>{const ws=getWS(t.workstream);return <div key={t.id} className="flex items-center gap-2 cursor-pointer hover:bg-gray-800 rounded-lg px-2 py-1 -mx-2" onClick={()=>jumpToTask(t.id)}><div className={"w-2 h-2 rounded-full flex-shrink-0 "+ws.dot}/><span className="flex-1 text-xs text-gray-300 truncate">{t.name}</span></div>;})}{unassigned.length>5&&<p className="text-xs text-gray-500">+{unassigned.length-5} more</p>}</div>}</div>
+      </div>
+      {upcoming.length>0&&<div className="bg-gray-900 rounded-xl border border-gray-800 p-4 mb-5"><h3 className="font-semibold text-sm text-gray-200 mb-3">Upcoming — next 14 days</h3><div className="space-y-1.5">{upcoming.map(t=>{const mb=getMember(t.assignee);const st=getStatus(t.status);const d=parseDate(t.deadline);const dl=d?diffDays(TODAY,d):null;return <div key={t.id} className="flex items-center gap-3 cursor-pointer hover:bg-gray-800 rounded-lg px-2 py-1.5 -mx-2" onClick={()=>jumpToTask(t.id)}><Avatar member={mb}/><span className="flex-1 text-sm text-gray-200 truncate">{t.name}</span><span className={"px-2 py-0.5 rounded text-xs font-semibold "+st.badge}>{t.status}</span><span className={"text-xs flex-shrink-0 "+(dl===0?"text-orange-400 font-bold":dl<=3?"text-yellow-400":"text-gray-400")}>{dl===0?"Today":dl===1?"Tomorrow":"in "+dl+"d"}</span></div>;})} </div></div>}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between mb-1"><h3 className="font-semibold text-gray-200">Active Workstreams</h3><div className="flex items-center gap-4 text-xs text-gray-500">{Object.entries(RAG).map(([k,v])=><div key={k} className="flex items-center gap-1"><div className={"w-2 h-2 rounded-full "+v.dot}/>{v.label}</div>)}</div></div>
+        {sortedWS.map(ws=><WorkstreamCard key={ws.id} ws={ws} tasks={tasks} jumpToTask={jumpToTask} getMember={getMember} getStatus={getStatus}/>)}
+        {sortedWS.length===0&&<p className="text-gray-500 text-sm">No active workstreams.</p>}
+      </div>
+    </div>
+  );
+}
+
+// ── MEETING PACK ──────────────────────────────────────────────────────────────
+function MeetingPack({tasks,getMember,getStatus,jumpToTask}){
+  const nextThu=getNextThursday(TODAY);const lastThu=getLastThursday(TODAY);
+  const overdue=tasks.filter(t=>{if(t.status.includes("Complete"))return false;const d=parseDate(t.deadline);return d&&diffDays(d,TODAY)>0;});
+  const dueBeforeNext=tasks.filter(t=>{if(t.status.includes("Complete"))return false;const d=parseDate(t.deadline);if(!d)return false;return diffDays(TODAY,d)>=0&&diffDays(TODAY,d)<=diffDays(TODAY,nextThu);});
+  const needsReview=tasks.filter(t=>t.status==="Complete - RR");
+  const notReviewed=tasks.filter(t=>{if(!isActive(t))return false;if(!t.lastReviewed)return true;const lr=parseDate(t.lastReviewed);return lr&&lr<lastThu;}).sort((a,b)=>(PRIORITY_STYLE[a.priority||"N/A"].order)-(PRIORITY_STYLE[b.priority||"N/A"].order));
+  function TR({t}){const mb=getMember(t.assignee);const st=getStatus(t.status);return <div className="flex items-center gap-3 px-3 py-2 hover:bg-gray-800/50 cursor-pointer rounded-lg" onClick={()=>jumpToTask(t.id)}><Avatar member={mb}/><span className="flex-1 text-sm text-gray-200 truncate">{t.name}</span><span className={"px-2 py-0.5 rounded text-xs font-semibold "+st.badge}>{t.status}</span>{t.deadline&&<span className="text-xs text-gray-400 flex-shrink-0">{t.deadline}</span>}</div>;}
+  function Sec({title,items,color,empty}){const[open,setOpen]=useState(true);return <div className="bg-gray-900 border border-gray-800 rounded-xl overflow-hidden mb-4"><div className="flex items-center justify-between px-4 py-3 border-b border-gray-800 cursor-pointer" onClick={()=>setOpen(o=>!o)}><div className="flex items-center gap-2"><div className={"w-2 h-2 rounded-full "+color}/><span className="font-semibold text-gray-200">{title}</span><span className="text-xs text-gray-500">{items.length}</span></div><span className="text-gray-500 text-sm">{open?"▲":"▼"}</span></div>{open&&<div className="p-2">{items.length===0?<p className="text-gray-600 text-xs px-3 py-2">{empty}</p>:items.map(t=><TR key={t.id} t={t}/>)}</div>}</div>;}
+  return <div className="max-w-3xl mx-auto"><div className="flex items-center justify-between mb-5 flex-wrap gap-2"><h2 className="text-2xl font-bold">Thursday Meeting Pack</h2><div className="bg-indigo-900/50 border border-indigo-700 rounded-xl px-4 py-2"><div className="text-indigo-300 text-xs">Meeting Date</div><div className="text-white font-semibold">{nextThu.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"})}</div></div></div><Sec title="Overdue — Action Required" items={overdue} color="bg-red-500" empty="No overdue tasks."/><Sec title="Due Before Next Thursday" items={dueBeforeNext} color="bg-orange-400" empty="Nothing due."/><Sec title="Complete — Requires Review" items={needsReview} color="bg-green-500" empty="None awaiting review."/><Sec title="Not Reviewed Since Last Thursday" items={notReviewed} color="bg-yellow-400" empty="All reviewed recently."/></div>;
+}
+
+// ── DECISION TRACKER ──────────────────────────────────────────────────────────
+function DecisionTracker({decisions,setDecisions,members,workstreams,epics,meetingMode,meetingAttendees,addLog}){
+  const[showForm,setShowForm]=useState(false);
+  const[form,setForm]=useState({text:"",madeBy:"Nicole",workstream:"",epic:"",notes:"",date:fmtDate(TODAY)});
+  const[filter,setFilter]=useState("All");
+  const blank={text:"",madeBy:"Nicole",workstream:"",epic:"",notes:"",date:fmtDate(TODAY)};
+  function submit(){if(!form.text.trim())return;const dec={id:Date.now(),text:form.text,madeBy:form.madeBy,workstream:form.workstream,epic:form.epic,notes:form.notes,date:form.date,attendees:meetingMode?meetingAttendees:[]};setDecisions(d=>[dec,...d]);addLog("decision","Decision: "+form.text.slice(0,60));setForm(blank);setShowForm(false);}
+  const filtered=filter==="All"?decisions:decisions.filter(d=>d.workstream===filter);
+  const wsWithDec=["All",...Array.from(new Set(decisions.map(d=>d.workstream).filter(Boolean)))];
+  return(
+    <div>
+      <div className="flex items-center justify-between mb-5"><h2 className="text-2xl font-bold">Decision Tracker</h2><button onClick={()=>setShowForm(s=>!s)} className="bg-indigo-600 hover:bg-indigo-500 px-4 py-2 rounded-lg text-sm font-medium">+ Log Decision</button></div>
+      {meetingMode&&<div className="bg-indigo-900/40 border border-indigo-700 rounded-xl px-4 py-2 mb-4 text-sm text-indigo-200 flex items-center gap-2"><div className="w-2 h-2 rounded-full bg-indigo-400 animate-pulse"/><span>Meeting Mode ON — attendees: {meetingAttendees.join(", ")||"none"}</span></div>}
+      {showForm&&<div className="bg-gray-900 border border-gray-700 rounded-xl p-5 mb-5"><h3 className="font-semibold mb-4 text-gray-200">Log a Decision</h3><div className="space-y-3">
+        <div><label className="text-xs text-gray-400 block mb-1">Decision</label><textarea value={form.text} onChange={e=>setForm(f=>Object.assign({},f,{text:e.target.value}))} placeholder="Describe the decision..." className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-200 focus:outline-none h-20 resize-none"/></div>
+        <div className="grid grid-cols-2 gap-3"><div><label className="text-xs text-gray-400 block mb-1">Made By</label><select value={form.madeBy} onChange={e=>setForm(f=>Object.assign({},f,{madeBy:e.target.value}))} className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm focus:outline-none">{members.filter(m=>m.name!=="Unassigned").map(m=><option key={m.id}>{m.name}</option>)}</select></div><div><label className="text-xs text-gray-400 block mb-1">Date</label><input type="date" value={form.date} onChange={e=>setForm(f=>Object.assign({},f,{date:e.target.value}))} className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm focus:outline-none"/></div></div>
+        <div className="grid grid-cols-2 gap-3"><div><label className="text-xs text-gray-400 block mb-1">Workstream</label><select value={form.workstream} onChange={e=>setForm(f=>Object.assign({},f,{workstream:e.target.value}))} className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm focus:outline-none"><option value="">— None —</option>{workstreams.map(w=><option key={w.id}>{w.name}</option>)}</select></div><div><label className="text-xs text-gray-400 block mb-1">Epic</label><select value={form.epic} onChange={e=>setForm(f=>Object.assign({},f,{epic:e.target.value}))} className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm focus:outline-none"><option value="">— None —</option>{epics.map((ep,i)=><option key={i}>{ep}</option>)}</select></div></div>
+        <div><label className="text-xs text-gray-400 block mb-1">Notes / Rationale</label><textarea value={form.notes} onChange={e=>setForm(f=>Object.assign({},f,{notes:e.target.value}))} placeholder="Why was this decision made?" className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-200 focus:outline-none h-16 resize-none"/></div>
+        <div className="flex gap-2 justify-end"><button onClick={()=>{setShowForm(false);setForm(blank);}} className="px-4 py-2 bg-gray-800 rounded-lg text-sm">Cancel</button><button onClick={submit} className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 rounded-lg text-sm font-medium">Save</button></div>
+      </div></div>}
+      <div className="flex gap-2 mb-4 flex-wrap">{wsWithDec.map(w=><button key={w} onClick={()=>setFilter(w)} className={"px-3 py-1 rounded text-sm "+(filter===w?"bg-indigo-600 text-white":"bg-gray-800 text-gray-400 hover:text-white")}>{w}</button>)}</div>
+      <div className="space-y-3">{filtered.length===0&&<p className="text-gray-500 text-sm">No decisions logged yet.</p>}{filtered.map(d=>{const mb=members.find(m=>m.name===d.madeBy)||{name:d.madeBy,bg:"bg-slate-600",text:"text-slate-100"};return <div key={d.id} className="bg-gray-900 border border-gray-800 rounded-xl p-4"><div className="flex items-start justify-between gap-4 mb-2"><p className="text-gray-100 font-medium text-sm flex-1">{d.text}</p><span className="text-xs text-gray-500 flex-shrink-0">{d.date}</span></div><div className="flex items-center gap-3 flex-wrap"><div className="flex items-center gap-1.5"><Avatar member={mb}/><span className="text-xs text-gray-400">{d.madeBy}</span></div>{d.workstream&&<span className="text-xs text-indigo-300 bg-indigo-900/40 px-2 py-0.5 rounded">{d.workstream}</span>}{d.attendees&&d.attendees.length>0&&<span className="text-xs text-gray-500">Present: {d.attendees.join(", ")}</span>}</div>{d.notes&&<p className="text-xs text-gray-500 mt-2 italic">{d.notes}</p>}</div>;})} </div>
+    </div>
+  );
+}
+
+// ── SETTINGS ──────────────────────────────────────────────────────────────────
+function SettingsPanel({workstreams,setWorkstreams,statuses,setStatuses,members,setMembers,epics,setEpics,activityLog,gsUrl,setGsUrl,gsConnected,gsError,onConnect}){
+  const[sTab,setSTab]=useState("workstreams");
+  const[sEditMode,setSEditMode]=useState(false);
+  const[sDrafts,setSDrafts]=useState({});
+  const[sTesting,setSTesting]=useState(false);
+  const LOG_ICONS={task_update:"✏️",task_add:"➕",task_complete:"✅",decision:"💡",file_upload:"📎",meeting_start:"👥",meeting_end:"👋",status_change:"🔄",default:"📋"};
+  const STABS=[{id:"workstreams",label:"Workstreams"},{id:"statuses",label:"Statuses"},{id:"members",label:"Members"},{id:"epics",label:"Epics"},{id:"audit",label:"Audit Log"},{id:"sheets",label:"Google Sheets"}];
+  function enterEdit(items){const d={};items.forEach(it=>d[it.id]=it.name);setSDrafts(d);setSEditMode(true);}
+  function saveEdits(setList){setList(l=>l.map(x=>sDrafts[x.id]!==undefined?Object.assign({},x,{name:sDrafts[x.id]}):x));setSEditMode(false);setSDrafts({});}
+  function cancelEdit(){setSEditMode(false);setSDrafts({});}
+  return(
+    <div>
+      <h2 className="text-2xl font-bold mb-4">Settings</h2>
+      <div className="flex gap-2 mb-6 border-b border-gray-800 overflow-x-auto">{STABS.map(t=><button key={t.id} onClick={()=>{setSTab(t.id);cancelEdit();}} className={"px-4 py-2 text-sm font-medium border-b-2 transition-colors whitespace-nowrap "+(sTab===t.id?"border-indigo-500 text-white":"border-transparent text-gray-500 hover:text-gray-300")}>{t.label}</button>)}</div>
+
+      {sTab==="workstreams"&&<div>
+        <div className="flex items-center justify-between mb-4"><p className="text-gray-400 text-sm">Edit names and colours. Double-click to edit.</p><div className="flex gap-2">{sEditMode?<><button onClick={()=>saveEdits(setWorkstreams)} className="text-xs bg-green-700 hover:bg-green-600 px-3 py-1.5 rounded-lg">Save All</button><button onClick={cancelEdit} className="text-xs bg-gray-700 px-3 py-1.5 rounded-lg">Cancel</button></>:<button onClick={()=>enterEdit(workstreams)} className="text-xs bg-gray-700 hover:bg-gray-600 px-3 py-1.5 rounded-lg">✏️ Edit All</button>}</div></div>
+        <div className="space-y-3">{workstreams.map(ws=><div key={ws.id} className="bg-gray-900 border border-gray-800 rounded-xl p-4 flex items-center gap-4"><div className={"w-4 h-10 rounded flex-shrink-0 "+ws.color}/>{sEditMode?<input value={sDrafts[ws.id]??ws.name} onChange={e=>setSDrafts(d=>Object.assign({},d,{[ws.id]:e.target.value}))} className="flex-1 bg-gray-800 border border-gray-600 rounded px-2 py-1 text-sm focus:outline-none"/>:<span className="flex-1 font-medium text-gray-200 cursor-pointer" onDoubleClick={()=>enterEdit(workstreams)}>{ws.name}</span>}<div className="flex gap-1 flex-wrap">{COLOR_OPTIONS.map(c=><button key={c.label} title={c.label} onClick={()=>setWorkstreams(w=>w.map(x=>x.id===ws.id?Object.assign({},x,{color:c.color,text:c.text,dot:c.dot,border:c.border}):x))} className={"w-5 h-5 rounded-full hover:scale-110 transition-transform "+c.bg+(ws.color===c.color?" ring-2 ring-white":"")}/>)}</div><button onClick={()=>setWorkstreams(w=>w.filter(x=>x.id!==ws.id))} className="text-xs bg-red-900 hover:bg-red-800 px-2 py-1 rounded text-red-300 flex-shrink-0">Del</button></div>)}</div>
+        <button onClick={()=>setWorkstreams(w=>[...w,{id:"ws"+Date.now(),name:"New Workstream",color:"bg-gray-700",text:"text-gray-100",dot:"bg-gray-500",border:"border-gray-500"}])} className="mt-3 text-sm text-indigo-400 hover:text-indigo-300">+ Add</button>
+      </div>}
+
+      {sTab==="statuses"&&<div>
+        <div className="flex items-center justify-between mb-4"><p className="text-gray-400 text-sm">Rename statuses. Double-click to edit.</p><div className="flex gap-2">{sEditMode?<><button onClick={()=>saveEdits(setStatuses)} className="text-xs bg-green-700 hover:bg-green-600 px-3 py-1.5 rounded-lg">Save All</button><button onClick={cancelEdit} className="text-xs bg-gray-700 px-3 py-1.5 rounded-lg">Cancel</button></>:<button onClick={()=>enterEdit(statuses)} className="text-xs bg-gray-700 hover:bg-gray-600 px-3 py-1.5 rounded-lg">✏️ Edit All</button>}</div></div>
+        <div className="space-y-3">{statuses.map(s=><div key={s.id} className="bg-gray-900 border border-gray-800 rounded-xl p-4 flex items-center gap-4"><span className={"px-3 py-1 rounded text-xs font-semibold flex-shrink-0 w-48 text-center "+s.badge}>{s.name}</span>{sEditMode?<input value={sDrafts[s.id]??s.name} onChange={e=>setSDrafts(d=>Object.assign({},d,{[s.id]:e.target.value}))} className="flex-1 bg-gray-800 border border-gray-600 rounded px-2 py-1 text-sm focus:outline-none"/>:<span className="flex-1 text-gray-400 text-sm cursor-pointer" onDoubleClick={()=>enterEdit(statuses)}>{s.name}</span>}<button onClick={()=>setStatuses(st=>st.filter(x=>x.id!==s.id))} className="text-xs bg-red-900 hover:bg-red-800 px-2 py-1 rounded text-red-300 flex-shrink-0">Del</button></div>)}</div>
+        <button onClick={()=>setStatuses(s=>[...s,{id:"s"+Date.now(),name:"New Status",badge:"bg-gray-700 text-gray-300",board:"border-gray-500"}])} className="mt-3 text-sm text-indigo-400 hover:text-indigo-300">+ Add</button>
+      </div>}
+
+      {sTab==="members"&&<div>
+        <div className="flex items-center justify-between mb-4"><p className="text-gray-400 text-sm">Edit member names and colours. Double-click to edit.</p><div className="flex gap-2">{sEditMode?<><button onClick={()=>saveEdits(setMembers)} className="text-xs bg-green-700 hover:bg-green-600 px-3 py-1.5 rounded-lg">Save All</button><button onClick={cancelEdit} className="text-xs bg-gray-700 px-3 py-1.5 rounded-lg">Cancel</button></>:<button onClick={()=>enterEdit(members)} className="text-xs bg-gray-700 hover:bg-gray-600 px-3 py-1.5 rounded-lg">✏️ Edit All</button>}</div></div>
+        <div className="space-y-3">{members.map(m=><div key={m.id} className="bg-gray-900 border border-gray-800 rounded-xl p-4 flex items-center gap-4"><span className={m.bg+" "+m.text+" w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0"}>{(sDrafts[m.id]??m.name)[0]}</span>{sEditMode?<input value={sDrafts[m.id]??m.name} onChange={e=>setSDrafts(d=>Object.assign({},d,{[m.id]:e.target.value}))} className="flex-1 bg-gray-800 border border-gray-600 rounded px-2 py-1 text-sm focus:outline-none"/>:<span className="flex-1 font-medium text-gray-200 cursor-pointer" onDoubleClick={()=>enterEdit(members)}>{m.name}</span>}<div className="flex gap-1 flex-wrap">{COLOR_OPTIONS.map(c=><button key={c.label} title={c.label} onClick={()=>setMembers(ms=>ms.map(x=>x.id===m.id?Object.assign({},x,{bg:c.bg}):x))} className={"w-5 h-5 rounded-full hover:scale-110 transition-transform "+c.bg+(m.bg===c.bg?" ring-2 ring-white":"")}/>)}</div><button onClick={()=>setMembers(ms=>ms.filter(x=>x.id!==m.id))} className="text-xs bg-red-900 hover:bg-red-800 px-2 py-1 rounded text-red-300 flex-shrink-0">Del</button></div>)}</div>
+        <button onClick={()=>setMembers(m=>[...m,{id:"m"+Date.now(),name:"New Member",bg:"bg-slate-600",text:"text-slate-100"}])} className="mt-3 text-sm text-indigo-400 hover:text-indigo-300">+ Add</button>
+      </div>}
+
+      {sTab==="epics"&&<div>
+        <div className="flex items-center justify-between mb-4"><p className="text-gray-400 text-sm">Edit epics. Double-click to edit.</p><div className="flex gap-2">{sEditMode?<><button onClick={()=>{setEpics(epics.map((ep,i)=>sDrafts["ep"+i]??ep));cancelEdit();}} className="text-xs bg-green-700 hover:bg-green-600 px-3 py-1.5 rounded-lg">Save All</button><button onClick={cancelEdit} className="text-xs bg-gray-700 px-3 py-1.5 rounded-lg">Cancel</button></>:<button onClick={()=>{const d={};epics.forEach((ep,i)=>d["ep"+i]=ep);setSDrafts(d);setSEditMode(true);}} className="text-xs bg-gray-700 hover:bg-gray-600 px-3 py-1.5 rounded-lg">✏️ Edit All</button>}</div></div>
+        <div className="space-y-3">{epics.map((ep,i)=><div key={i} className="bg-gray-900 border border-gray-800 rounded-xl p-4 flex items-center gap-4">{sEditMode?<input value={sDrafts["ep"+i]??ep} onChange={e=>setSDrafts(d=>Object.assign({},d,{["ep"+i]:e.target.value}))} className="flex-1 bg-gray-800 border border-gray-600 rounded px-2 py-1 text-sm focus:outline-none"/>:<span className="flex-1 text-gray-200 cursor-pointer" onDoubleClick={()=>{const d={};epics.forEach((ep,j)=>d["ep"+j]=ep);setSDrafts(d);setSEditMode(true);}}>{ep}</span>}<button onClick={()=>setEpics(es=>es.filter((_,j)=>j!==i))} className="text-xs bg-red-900 hover:bg-red-800 px-2 py-1 rounded text-red-300">Del</button></div>)}</div>
+        <button onClick={()=>setEpics(e=>[...e,"New Epic"])} className="mt-3 text-sm text-indigo-400 hover:text-indigo-300">+ Add</button>
+      </div>}
+
+      {sTab==="audit"&&<div>
+        <p className="text-gray-400 text-sm mb-4">Complete log of every action.</p>
+        <div className="space-y-1.5" style={{maxHeight:"60vh",overflowY:"auto"}}>{activityLog.length===0&&<p className="text-gray-500 text-sm">No activity yet.</p>}{activityLog.map((e,i)=><div key={i} className="flex items-start gap-3 bg-gray-900 border border-gray-800 rounded-lg px-4 py-2.5"><span className="text-base flex-shrink-0">{LOG_ICONS[e.type]||LOG_ICONS.default}</span><div className="flex-1 min-w-0"><p className="text-sm text-gray-200">{e.description}</p><p className="text-xs text-gray-500 mt-0.5">{e.date}{e.time?" at "+e.time:""}{e.meetingAttendees&&e.meetingAttendees.length>0?" · "+e.meetingAttendees.join(", "):""}</p></div></div>)}</div>
+      </div>}
+
+      {sTab==="sheets"&&<div className="max-w-2xl">
+        <div className="bg-green-900/30 border border-green-700 rounded-xl p-4 mb-6 text-sm text-green-200">
+          <p className="font-semibold mb-1">You are running the standalone version</p>
+          <p className="text-xs text-green-300">Direct fetch to Google Apps Script works here — no sandbox restrictions. Paste your Apps Script URL below to connect.</p>
+        </div>
+        <div className="bg-gray-900 border border-gray-800 rounded-xl p-5 mb-4">
+          <p className="text-white font-semibold text-sm mb-3">Apps Script URL</p>
+          <input value={gsUrl} onChange={e=>setGsUrl(e.target.value)} placeholder="https://script.google.com/macros/s/...exec" className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-200 focus:outline-none focus:border-indigo-500 mb-3"/>
+          <div className="flex items-center gap-3">
+            <button onClick={()=>{setSTesting(true);onConnect().finally(()=>setSTesting(false));}} disabled={!gsUrl.trim()} className="bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 px-5 py-2.5 rounded-lg text-sm font-medium">Connect</button>
+            {gsConnected&&<span className="text-green-400 text-sm font-medium">✓ Connected — syncing live</span>}
+            {!gsConnected&&sTesting&&<span className="text-yellow-400 text-sm animate-pulse">Connecting...</span>}
+          </div>
+          {gsError&&!gsConnected&&<div className="mt-3 bg-red-950 border border-red-700 rounded-xl p-3"><p className="text-red-300 text-xs font-semibold mb-1">Failed</p><p className="text-red-400 text-xs font-mono break-all">{gsError}</p></div>}
+        </div>
+        {gsConnected&&<div className="bg-green-900/30 border border-green-700 rounded-xl p-4 text-sm text-green-200"><p className="font-semibold mb-1">Connected</p><p className="text-xs text-green-300">All data auto-saves. Share this HTML file + the same Apps Script URL with teammates for live sync.</p></div>}
+      </div>}
+    </div>
+  );
+}
+
+// ── TIMELINE ──────────────────────────────────────────────────────────────────
+function Timeline({tasks,setTasks,workstreams,members,filterMember}){
+  const[tooltip,setTooltip]=useState(null);
+  const[dragState,setDragState]=useState(null);
+  const getWS=name=>workstreams.find(w=>w.name===name)||{color:"bg-gray-700",dot:"bg-gray-500"};
+  const getMbr=name=>members.find(m=>m.name===name)||{name:"?",bg:"bg-slate-600",text:"text-slate-100"};
+  const vis=tasks.filter(t=>(filterMember==="All"||t.assignee===filterMember)&&t.start);
+  const dates=vis.flatMap(t=>[parseDate(t.start),parseDate(t.deadline)]).filter(Boolean);
+  if(dates.length===0)return <div className="flex items-center justify-center h-64 text-gray-500 bg-gray-900 rounded-xl border border-gray-800"><div className="text-center"><div className="text-4xl mb-2">📅</div><div>No tasks have dates yet.</div></div></div>;
+  const minDate=new Date(Math.min(...dates.map(d=>d.getTime())));
+  const maxDate=new Date(Math.max(...dates.map(d=>d.getTime())));
+  const tlStart=addDays(minDate,-7);const tlEnd=addDays(maxDate,14);
+  const totalDays=diffDays(tlStart,tlEnd)||1;const totalPx=totalDays*DAY_PX;
+  const mondays=getMondaysInRange(tlStart,tlEnd);
+  const todayPx=diffDays(tlStart,TODAY)*DAY_PX;
+  function px4d(d){return diffDays(tlStart,d)*DAY_PX;}
+  function startDrag(e,taskId,mode){
+    e.preventDefault();const sx=e.clientX;
+    const task=tasks.find(t=>t.id===taskId);
+    const os=parseDate(task.start);const oe=parseDate(task.deadline)||parseDate(task.start);
+    setDragState({taskId,mode});
+    function onMove(ev){const dx=ev.clientX-sx;const dd=Math.round(dx/DAY_PX);let ns=os,ne=oe;if(mode==="move"){ns=addDays(os,dd);ne=addDays(oe,dd);}else if(mode==="left"){ns=addDays(os,dd);if(ns>ne)ns=ne;}else if(mode==="right"){ne=addDays(oe,dd);if(ne<ns)ne=ns;}setTooltip({x:ev.clientX,y:ev.clientY,text:(mode==="right"?"End: ":"Start: ")+fmtDisplay(mode==="right"?ne:ns)});setTasks(ts=>ts.map(t=>t.id===taskId?Object.assign({},t,{start:fmtDate(ns),deadline:fmtDate(ne)}):t));}
+    function onUp(){setDragState(null);setTooltip(null);window.removeEventListener("mousemove",onMove);window.removeEventListener("mouseup",onUp);}
+    window.addEventListener("mousemove",onMove);window.addEventListener("mouseup",onUp);
+  }
+  return(
+    <div className="relative">
+      <div className="overflow-x-auto overflow-y-auto rounded-xl border border-gray-800 bg-gray-900" style={{maxHeight:"70vh"}}>
+        <div style={{width:LABEL_W+totalPx,minWidth:"100%"}}>
+          <div className="flex sticky top-0 z-20 bg-gray-950 border-b border-gray-800" style={{height:40}}>
+            <div className="flex-shrink-0 border-r border-gray-800 flex items-center px-3" style={{width:LABEL_W}}><span className="text-xs text-gray-500">Task</span></div>
+            <div className="relative" style={{width:totalPx,height:40}}>
+              {Array.from({length:totalDays},(_,i)=><div key={i} style={{position:"absolute",top:0,bottom:0,left:i*DAY_PX,width:DAY_PX,borderRight:"1px solid rgba(255,255,255,0.03)"}}/>)}
+              {mondays.map((d,i)=>{const x=px4d(d);return <div key={i} style={{position:"absolute",left:x,top:0,height:40,display:"flex",alignItems:"center"}}><div style={{position:"absolute",top:0,bottom:0,left:0,borderLeft:"1px solid rgba(255,255,255,0.15)"}}/><span className="text-xs text-gray-400 whitespace-nowrap" style={{paddingLeft:4,position:"relative"}}>{d.toLocaleDateString("en-GB",{day:"numeric",month:"short"})}</span></div>;})}
+              <div style={{position:"absolute",top:0,bottom:0,left:todayPx,width:2,background:"#6366f1",opacity:0.8}}/>
+            </div>
+          </div>
+          {vis.map((t,ri)=>{
+            const ws=getWS(t.workstream);const mb=getMbr(t.assignee);const sd=parseDate(t.start);const ed=parseDate(t.deadline)||parseDate(t.start);if(!sd)return null;
+            const bl=px4d(sd);const bw=Math.max(DAY_PX,(diffDays(sd,ed)+1)*DAY_PX);const ia=dragState&&dragState.taskId===t.id;
+            const pri=PRIORITY_STYLE[t.priority||"N/A"];const rb=ri%2===0?"#111827":"#0f172a";
+            return(
+              <div key={t.id} className="flex border-b border-gray-800" style={{height:ROW_H,background:rb}}>
+                <div className="flex-shrink-0 border-r border-gray-800 flex items-center gap-2 px-3 overflow-hidden" style={{width:LABEL_W}}><Avatar member={mb}/><span className="text-xs text-gray-300 truncate">{t.name}</span>{t.priority&&t.priority!=="N/A"&&<span className={"text-xs px-1 py-0.5 rounded flex-shrink-0 "+pri.badge}>{t.priority}</span>}</div>
+                <div className="relative" style={{width:totalPx,height:ROW_H}}>
+                  {Array.from({length:totalDays},(_,i)=><div key={i} style={{position:"absolute",top:0,bottom:0,left:i*DAY_PX,width:DAY_PX,borderRight:"1px solid rgba(255,255,255,0.025)"}}/>)}
+                  {mondays.map((d,i)=><div key={i} style={{position:"absolute",top:0,bottom:0,left:px4d(d),borderLeft:"1px solid rgba(255,255,255,0.08)"}}/>)}
+                  <div style={{position:"absolute",top:0,bottom:0,left:todayPx,width:1,background:"#6366f1",opacity:0.3}}/>
+                  <div className={"absolute rounded select-none "+ws.color+(ia?" ring-2 ring-white opacity-90":" opacity-80 hover:opacity-100")+" flex items-center"} style={{left:bl,width:bw,height:22,top:"50%",transform:"translateY(-50%)",cursor:"grab",userSelect:"none"}} onMouseDown={e=>startDrag(e,t.id,"move")}>
+                    <div className="absolute left-0 top-0 bottom-0 flex items-center justify-center" style={{width:8,cursor:"ew-resize",borderRadius:"4px 0 0 4px"}} onMouseDown={e=>{e.stopPropagation();startDrag(e,t.id,"left");}}><div style={{width:2,height:12,background:"rgba(255,255,255,0.4)",borderRadius:1}}/></div>
+                    <span className="text-xs text-white truncate" style={{padding:"0 12px",pointerEvents:"none"}}>{t.name}</span>
+                    <div className="absolute right-0 top-0 bottom-0 flex items-center justify-center" style={{width:8,cursor:"ew-resize",borderRadius:"0 4px 4px 0"}} onMouseDown={e=>{e.stopPropagation();startDrag(e,t.id,"right");}}><div style={{width:2,height:12,background:"rgba(255,255,255,0.4)",borderRadius:1}}/></div>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+      {tooltip&&<div className="fixed z-50 pointer-events-none bg-gray-900 border border-indigo-500 text-indigo-300 text-xs rounded-lg shadow-xl font-mono" style={{left:tooltip.x+14,top:tooltip.y-10,padding:"4px 10px"}}>{tooltip.text}</div>}
+      <div className="flex gap-4 mt-3 flex-wrap items-center"><div className="flex items-center gap-1.5"><div style={{width:12,height:2,background:"#6366f1"}}/><span className="text-xs text-gray-400">Today</span></div>{workstreams.map(ws=><div key={ws.id} className="flex items-center gap-1.5"><div className={"w-3 h-3 rounded "+ws.color}/><span className="text-xs text-gray-400">{ws.name}</span></div>)}</div>
+    </div>
+  );
+}
+
+// ── INIT TASKS ────────────────────────────────────────────────────────────────
+const initTasks=[
+  {id:1,name:"1.1 Pitch Deck",workstream:"Admin",epic:"1. Investment Info",assignee:"Nicole",status:"Ongoing",priority:"URGENT",start:"2026-01-01",deadline:"2026-04-01",notes:"On Canva.",checklist:[],lastReviewed:""},
+  {id:2,name:"1.2 Executive Summary",workstream:"Admin",epic:"1. Investment Info",assignee:"Nicole",status:"Scheduled - TBD upcoming",priority:"High",start:"",deadline:"",notes:"",checklist:[],lastReviewed:""},
+  {id:3,name:"1.3 Financial Model",workstream:"Investment and Financials",epic:"1. Investment Info",assignee:"Nicole",status:"Scheduled - TBD upcoming",priority:"High",start:"",deadline:"",notes:"",checklist:[],lastReviewed:""},
+  {id:4,name:"1.4 Fundraising Docs",workstream:"Investment and Financials",epic:"1. Investment Info",assignee:"Nicole",status:"Scheduled - TBD upcoming",priority:"High",start:"",deadline:"",notes:"",checklist:[],lastReviewed:""},
+  {id:5,name:"1.5 SEIS / EIS Certificates",workstream:"Investment and Financials",epic:"1. Investment Info",assignee:"Will",status:"Scheduled - TBD upcoming",priority:"Medium",start:"",deadline:"",notes:"",checklist:[],lastReviewed:""},
+  {id:6,name:"2.1 Shareholders Agreement",workstream:"Shareholding",epic:"2. Founders & Shareholding",assignee:"Will",status:"Ongoing",priority:"URGENT",start:"2026-03-09",deadline:"2026-03-18",notes:"",checklist:[],lastReviewed:""},
+  {id:7,name:"2.2 Board / Shareholder Resolutions",workstream:"Shareholding",epic:"2. Founders & Shareholding",assignee:"Will",status:"Ongoing",priority:"High",start:"2026-03-09",deadline:"2026-03-25",notes:"",checklist:[],lastReviewed:""},
+  {id:8,name:"2.3 Cap Table",workstream:"Shareholding",epic:"2. Founders & Shareholding",assignee:"Nicole",status:"Complete - RR",priority:"URGENT",start:"2026-02-09",deadline:"2026-02-23",notes:"",checklist:[{id:801,text:"Upload XLSX and PDF snapshot",done:false},{id:802,text:"Include assumptions",done:false}],lastReviewed:""},
+  {id:9,name:"2.4 Share Capital Structure",workstream:"Shareholding",epic:"2. Founders & Shareholding",assignee:"Nicole",status:"Scheduled - TBD upcoming",priority:"N/A",start:"",deadline:"",notes:"",checklist:[],lastReviewed:""},
+  {id:10,name:"2.5 Statutory Books",workstream:"Shareholding",epic:"2. Founders & Shareholding",assignee:"Nicole",status:"Scheduled - TBD upcoming",priority:"N/A",start:"",deadline:"",notes:"",checklist:[],lastReviewed:""},
+];
+
+// ── MAIN APP ──────────────────────────────────────────────────────────────────
+function App(){
+  const[tasks,setTasksRaw]=useState(initTasks);
+  const[view,setView]=useState("dashboard");
+  const[workstreams,setWorkstreams]=useState(DEFAULT_WORKSTREAMS);
+  const[statuses,setStatuses]=useState(DEFAULT_STATUSES);
+  const[members,setMembers]=useState(DEFAULT_MEMBERS);
+  const[epics,setEpics]=useState(DEFAULT_EPICS);
+  const[decisions,setDecisions]=useState([]);
+  const[activityLog,setActivityLog]=useState([]);
+  const[filterMember,setFilterMember]=useState("All");
+  const[filterWS,setFilterWS]=useState("All");
+  const[filterStatus,setFilterStatus]=useState("All");
+  const[showModal,setShowModal]=useState(false);
+  const[editTask,setEditTask]=useState(null);
+  const[highlightTask,setHighlightTask]=useState(null);
+  const[dragTask,setDragTask]=useState(null);
+  const[meetingMode,setMeetingMode]=useState(false);
+  const[meetingAttendees,setMeetingAttendees]=useState([]);
+  // Sheets sync
+  const[gsUrl,setGsUrl]=useState(()=>localStorage.getItem("gs_url")||"");
+  const[gsError,setGsError]=useState("");
+  const[gsSaving,setGsSaving]=useState(false);
+  const[gsConnected,setGsConnected]=useState(false);
+  const gsClientRef=useRef(null);
+  const saveTimerRef=useRef(null);
+  // Undo/redo
+  const[undoStack,setUndoStack]=useState([]);
+  const[redoStack,setRedoStack]=useState([]);
+  const taskRefs=useRef({});
+
+  // Persist URL
+  useEffect(()=>{ if(gsUrl) localStorage.setItem("gs_url",gsUrl); },[gsUrl]);
+
+  function snap(){return{tasks,workstreams,statuses,members,epics,decisions};}
+  function setTasks(fn){setUndoStack(s=>[...s,snap()]);setRedoStack([]);setTasksRaw(typeof fn==="function"?fn:()=>fn);}
+  function undo(){if(!undoStack.length)return;const prev=undoStack[undoStack.length-1];setRedoStack(s=>[snap(),...s]);setUndoStack(s=>s.slice(0,-1));setTasksRaw(prev.tasks);setWorkstreams(prev.workstreams);setStatuses(prev.statuses);setMembers(prev.members);setEpics(prev.epics);setDecisions(prev.decisions);}
+  function redo(){if(!redoStack.length)return;const next=redoStack[0];setUndoStack(s=>[...s,snap()]);setRedoStack(s=>s.slice(1));setTasksRaw(next.tasks);setWorkstreams(next.workstreams);setStatuses(next.statuses);setMembers(next.members);setEpics(next.epics);setDecisions(next.decisions);}
+  useEffect(()=>{function onKey(e){if((e.ctrlKey||e.metaKey)&&e.key==="z"&&!e.shiftKey){e.preventDefault();undo();}if((e.ctrlKey||e.metaKey)&&(e.key==="y"||(e.key==="z"&&e.shiftKey))){e.preventDefault();redo();}}window.addEventListener("keydown",onKey);return()=>window.removeEventListener("keydown",onKey);},[undoStack,redoStack]);
+
+  // Sheets sync
+  function scheduleSave(sheet,data){
+    if(!gsClientRef.current)return;
+    if(saveTimerRef.current)clearTimeout(saveTimerRef.current);
+    saveTimerRef.current=setTimeout(async()=>{setGsSaving(true);try{await gsClientRef.current.write(sheet,data);}catch(e){console.error("Save error:",e);}setGsSaving(false);},1000);
+  }
+  useEffect(()=>{scheduleSave("tasks",tasks);},[tasks]);
+  useEffect(()=>{scheduleSave("workstreams",workstreams);},[workstreams]);
+  useEffect(()=>{scheduleSave("statuses",statuses);},[statuses]);
+  useEffect(()=>{scheduleSave("members",members);},[members]);
+  useEffect(()=>{scheduleSave("epics",epics);},[epics]);
+  useEffect(()=>{scheduleSave("decisions",decisions);},[decisions]);
+  useEffect(()=>{scheduleSave("auditlog",activityLog);},[activityLog]);
+
+  async function connectSheets(){
+    if(!gsUrl.trim())return;
+    setGsError("");setGsConnected(false);
+    try{
+      const client=createSheetsClient(gsUrl);
+      await client.ping();
+      gsClientRef.current=client;
+      setGsConnected(true);
+      addLog("status_change","Google Sheets connected");
+      const sheets=["tasks","workstreams","statuses","members","epics","decisions","auditlog"];
+      const results=await Promise.all(sheets.map(s=>client.read(s).catch(()=>null)));
+      const[t,ws,st,mb,ep,dec,al]=results;
+      if(t&&t.data&&t.data.length)setTasksRaw(t.data);
+      if(ws&&ws.data&&ws.data.length)setWorkstreams(ws.data);
+      if(st&&st.data&&st.data.length)setStatuses(st.data);
+      if(mb&&mb.data&&mb.data.length)setMembers(mb.data);
+      if(ep&&ep.data&&ep.data.length)setEpics(ep.data);
+      if(dec&&dec.data&&dec.data.length)setDecisions(dec.data);
+      if(al&&al.data&&al.data.length)setActivityLog(al.data);
+    }catch(e){
+      const msg=e.message||String(e);
+      setGsError(msg.toLowerCase().includes("failed to fetch")?"Could not reach the Apps Script. Check the URL and ensure it is deployed as a Web App with Anyone access.":msg.slice(0,300));
+    }
+  }
+
+  // Auto-connect on load if URL saved
+  useEffect(()=>{ if(gsUrl) connectSheets(); },[]);
+
+  const getMember=n=>members.find(m=>m.name===n)||{name:"?",bg:"bg-slate-600",text:"text-slate-100"};
+  const getWS=n=>workstreams.find(w=>w.name===n)||{color:"bg-gray-700",text:"text-gray-100",dot:"bg-gray-500",border:"border-gray-500"};
+  const getStatus=n=>statuses.find(s=>s.name===n)||statuses[0];
+  function addLog(type,description){setActivityLog(l=>[{id:Date.now(),type,description,date:fmtDate(TODAY),time:fmtTime(new Date()),meetingAttendees:meetingMode?[...meetingAttendees]:[]},...l.slice(0,499)]);}
+  const filtered=tasks.filter(t=>(filterMember==="All"||t.assignee===filterMember)&&(filterWS==="All"||t.workstream===filterWS)&&(filterStatus==="All"||t.status===filterStatus)).sort((a,b)=>(PRIORITY_STYLE[a.priority||"N/A"].order)-(PRIORITY_STYLE[b.priority||"N/A"].order));
+  function openNew(){setEditTask({id:null,name:"",workstream:workstreams[0]?.name||"",epic:epics[0]||"",assignee:"Nicole",status:statuses[0]?.name||"",priority:"N/A",start:"",deadline:"",notes:"",checklist:[],lastReviewed:""});setShowModal(true);}
+  function openEdit(t){setEditTask(Object.assign({},t,{checklist:t.checklist||[]}));setShowModal(true);}
+  function saveTask(){
+    if(!editTask.name.trim())return;
+    if(editTask.id){const old=tasks.find(t=>t.id===editTask.id);setTasks(ts=>ts.map(t=>t.id===editTask.id?editTask:t));if(old&&old.status!==editTask.status){addLog("status_change","Status: "+editTask.name+" — "+old.status+" to "+editTask.status);if(editTask.status==="Complete"||editTask.status==="Complete - RR")addLog("task_complete","Completed: "+editTask.name);}else addLog("task_update","Edited: "+editTask.name);}
+    else{setTasks(ts=>[...ts,Object.assign({},editTask,{id:Date.now()})]);addLog("task_add","Added: "+editTask.name);}
+    setShowModal(false);
+  }
+  function deleteTask(id){const t=tasks.find(x=>x.id===id);setTasks(ts=>ts.filter(t=>t.id!==id));if(t)addLog("task_update","Deleted: "+t.name);}
+  function jumpToTask(id){setView("list");setFilterMember("All");setFilterWS("All");setFilterStatus("All");setHighlightTask(id);setTimeout(()=>{taskRefs.current[id]&&taskRefs.current[id].scrollIntoView({behavior:"smooth",block:"center"});},200);setTimeout(()=>setHighlightTask(null),2500);}
+  function addCLItem(){setEditTask(t=>Object.assign({},t,{checklist:[...t.checklist,{id:Date.now(),text:"",done:false}]}));}
+  function updCLItem(id,field,val){setEditTask(t=>Object.assign({},t,{checklist:t.checklist.map(c=>c.id===id?Object.assign({},c,{[field]:val}):c)}));}
+  function remCLItem(id){setEditTask(t=>Object.assign({},t,{checklist:t.checklist.filter(c=>c.id!==id)}));}
+  function toggleCLDone(tid,cid){setTasks(ts=>ts.map(t=>t.id===tid?Object.assign({},t,{checklist:t.checklist.map(c=>c.id===cid?Object.assign({},c,{done:!c.done}):c)}):t));}
+  function toggleTaskDone(id){const dSt=statuses.find(s=>s.name==="Complete")||statuses[0];const nSt=statuses.find(s=>s.name==="Not Started")||statuses[0];const t=tasks.find(x=>x.id===id);if(t){const ns=t.status===dSt.name?nSt.name:dSt.name;setTasks(ts=>ts.map(x=>x.id===id?Object.assign({},x,{status:ns,lastReviewed:fmtDate(TODAY)}):x));addLog(ns===dSt.name?"task_complete":"task_update",(ns===dSt.name?"Completed: ":"Reopened: ")+t.name);}}
+  function toggleAttendee(n){setMeetingAttendees(a=>a.includes(n)?a.filter(x=>x!==n):[...a,n]);}
+  function startMeeting(){setMeetingMode(true);addLog("meeting_start","Meeting started: "+meetingAttendees.join(", "));}
+  function endMeeting(){addLog("meeting_end","Meeting ended: "+meetingAttendees.join(", "));setMeetingMode(false);setMeetingAttendees([]);}
+
+  const NAV=[{id:"dashboard",label:"Dashboard"},{id:"meeting-pack",label:"Meeting Pack"},{id:"timeline",label:"Timeline"},{id:"kanban",label:"Kanban"},{id:"list",label:"Task List"},{id:"people",label:"People"},{id:"decisions",label:"Decisions"},{id:"settings",label:"Settings"}];
+
+  return(
+    <div className="min-h-screen bg-gray-950 text-gray-100 font-sans flex flex-col">
+      <div className="bg-gray-900 border-b border-gray-800 px-4 py-2 flex items-center justify-between flex-wrap gap-2 flex-shrink-0">
+        <div className="flex items-center gap-3">
+          <span className="text-lg font-bold text-white whitespace-nowrap">Startup Tracker</span>
+          {gsConnected&&<span className={"text-xs border px-2 py-0.5 rounded-full "+(gsSaving?"text-yellow-400 border-yellow-800 bg-yellow-900/20":"text-green-400 border-green-800 bg-green-900/20")}>{gsSaving?"Saving...":"Synced"}</span>}
+          {!gsConnected&&<button onClick={()=>setView("settings")} className="text-xs text-yellow-400 border border-yellow-800 bg-yellow-900/20 px-2 py-0.5 rounded-full hover:bg-yellow-900/40">Not connected — click to set up Sheets</button>}
+          {!meetingMode?<button onClick={()=>setView("meeting-mode-setup")} className="flex items-center gap-1.5 bg-gray-800 hover:bg-gray-700 border border-gray-700 px-3 py-1 rounded-lg text-xs text-gray-400 hover:text-white">👥 Meeting On</button>:<button onClick={endMeeting} className="flex items-center gap-1.5 bg-indigo-900 border border-indigo-600 px-3 py-1 rounded-lg text-xs text-indigo-200 animate-pulse">🔴 Live — End</button>}
+        </div>
+        <div className="flex items-center gap-1 flex-wrap">
+          <button onClick={undo} disabled={!undoStack.length} title="Ctrl+Z" className="px-2 py-1.5 rounded text-xs text-gray-400 hover:text-white hover:bg-gray-800 disabled:opacity-30">↩ Undo</button>
+          <button onClick={redo} disabled={!redoStack.length} title="Ctrl+Y" className="px-2 py-1.5 rounded text-xs text-gray-400 hover:text-white hover:bg-gray-800 disabled:opacity-30">↪ Redo</button>
+          <div className="w-px h-4 bg-gray-700 mx-1"/>
+          {NAV.map(n=><button key={n.id} onClick={()=>setView(n.id)} className={"px-2.5 py-1.5 rounded text-xs font-medium transition-colors "+(view===n.id?"bg-indigo-600 text-white":"text-gray-400 hover:text-white hover:bg-gray-800")}>{n.label}</button>)}
+        </div>
+      </div>
+
+      <div className="flex-1 p-4 w-full">
+        {view==="dashboard"&&<Dashboard tasks={tasks} workstreams={workstreams} members={members} statuses={statuses} jumpToTask={jumpToTask} getMember={getMember} getWS={getWS} getStatus={getStatus} activityLog={activityLog}/>}
+        {view==="meeting-pack"&&<MeetingPack tasks={tasks} getMember={getMember} getStatus={getStatus} jumpToTask={jumpToTask}/>}
+        {view==="meeting-mode-setup"&&<div className="max-w-md mx-auto"><h2 className="text-2xl font-bold mb-2">Start Meeting Mode</h2><p className="text-gray-400 text-sm mb-5">Select attendees — all decisions and actions will record them.</p><div className="bg-gray-900 border border-gray-800 rounded-xl p-5 mb-4"><div className="space-y-2">{members.filter(m=>m.name!=="Unassigned").map(m=>{const sel=meetingAttendees.includes(m.name);return <div key={m.id} onClick={()=>toggleAttendee(m.name)} className={"flex items-center gap-3 p-3 rounded-xl border cursor-pointer "+(sel?"border-indigo-500 bg-indigo-900/30":"border-gray-700 bg-gray-800")}><AvatarLg member={m}/><span className="font-medium text-gray-200">{m.name}</span>{sel&&<span className="ml-auto text-indigo-400 font-bold">✓</span>}</div>;})}</div></div><div className="flex gap-3"><button onClick={()=>setView("dashboard")} className="flex-1 px-4 py-2.5 bg-gray-800 rounded-xl text-sm">Cancel</button><button onClick={()=>{startMeeting();setView("meeting-pack");}} disabled={!meetingAttendees.length} className="flex-1 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 rounded-xl text-sm font-medium">Start</button></div></div>}
+        {view==="timeline"&&<div><div className="flex items-center justify-between mb-4 flex-wrap gap-2"><h2 className="text-2xl font-bold">Timeline</h2><div className="flex gap-2 flex-wrap">{["All",...members.filter(m=>m.name!=="Unassigned").map(m=>m.name)].map(m=><button key={m} onClick={()=>setFilterMember(m)} className={"px-3 py-1 rounded text-sm "+(filterMember===m?"bg-indigo-600 text-white":"bg-gray-800 text-gray-400 hover:text-white")}>{m}</button>)}</div></div><Timeline tasks={tasks} setTasks={setTasks} workstreams={workstreams} members={members} filterMember={filterMember}/></div>}
+        {view==="kanban"&&<div><h2 className="text-2xl font-bold mb-4">Kanban</h2><div className="flex gap-2 mb-4 flex-wrap">{["All",...members.filter(m=>m.name!=="Unassigned").map(m=>m.name)].map(m=><button key={m} onClick={()=>setFilterMember(m)} className={"px-3 py-1 rounded text-sm "+(filterMember===m?"bg-indigo-600 text-white":"bg-gray-800 text-gray-400 hover:text-white")}>{m}</button>)}</div><div className="flex gap-3 overflow-x-auto pb-4">{statuses.map(st=>{const col=tasks.filter(t=>t.status===st.name&&(filterMember==="All"||t.assignee===filterMember));return <div key={st.id} className={"flex-shrink-0 w-60 border-t-2 "+st.board+" bg-gray-900 rounded-xl p-3"} onDragOver={e=>e.preventDefault()} onDrop={()=>{if(dragTask){setTasks(ts=>ts.map(t=>t.id===dragTask?Object.assign({},t,{status:st.name}):t));addLog("status_change","Moved to "+st.name);}setDragTask(null);}}><div className="flex items-center justify-between mb-3"><span className={"text-xs font-semibold px-2 py-0.5 rounded "+st.badge}>{st.name}</span><span className="text-xs bg-gray-800 rounded-full px-2 py-0.5 text-gray-400">{col.length}</span></div><div className="space-y-2">{col.map(t=>{const ws=getWS(t.workstream),prog=taskProgress(t),mb=getMember(t.assignee),pri=PRIORITY_STYLE[t.priority||"N/A"];return <div key={t.id} draggable onDragStart={()=>setDragTask(t.id)} className="bg-gray-800 rounded-lg overflow-hidden border border-gray-700 cursor-grab hover:bg-gray-700" onClick={()=>openEdit(t)}><div className={"h-1 w-full "+ws.dot}/><div className="p-3"><div className="flex items-start gap-2 mb-1">{t.priority&&t.priority!=="N/A"&&<span className={"text-xs px-1.5 py-0.5 rounded flex-shrink-0 "+pri.badge}>{t.priority}</span>}<div className="text-sm font-medium text-gray-200">{t.name}</div></div>{prog!==null&&<div className="mb-2"><div className="flex justify-between text-xs text-gray-400 mb-0.5"><span>Checklist</span><span>{prog}%</span></div><div className="h-1.5 bg-gray-700 rounded-full overflow-hidden"><div className={"h-full rounded-full "+ws.dot} style={{width:prog+"%"}}/></div></div>}<div className="flex items-center justify-between"><span className={"px-1.5 py-0.5 rounded text-xs "+ws.color+" "+ws.text}>{t.workstream.length>12?t.workstream.slice(0,12)+"...":t.workstream}</span><Avatar member={mb}/></div>{t.deadline&&<div className="text-xs text-gray-500 mt-1">Due {t.deadline}</div>}</div></div>;})}</div></div>;})} </div></div>}
+        {view==="list"&&<div>
+          <div className="flex items-center justify-between mb-4"><h2 className="text-2xl font-bold">Task List</h2><button onClick={openNew} className="bg-indigo-600 hover:bg-indigo-500 px-4 py-2 rounded-lg text-sm font-medium">+ New Task</button></div>
+          <div className="flex gap-2 mb-4 flex-wrap">
+            <select value={filterMember} onChange={e=>setFilterMember(e.target.value)} className="bg-gray-800 border border-gray-700 rounded px-3 py-1.5 text-sm text-gray-200"><option value="All">All Members</option>{members.map(m=><option key={m.id}>{m.name}</option>)}</select>
+            <select value={filterWS} onChange={e=>setFilterWS(e.target.value)} className="bg-gray-800 border border-gray-700 rounded px-3 py-1.5 text-sm text-gray-200"><option value="All">All Workstreams</option>{workstreams.map(w=><option key={w.id}>{w.name}</option>)}</select>
+            <select value={filterStatus} onChange={e=>setFilterStatus(e.target.value)} className="bg-gray-800 border border-gray-700 rounded px-3 py-1.5 text-sm text-gray-200"><option value="All">All Statuses</option>{statuses.map(s=><option key={s.id}>{s.name}</option>)}</select>
+          </div>
+          <div className="bg-gray-900 rounded-xl border border-gray-800 overflow-hidden">
+            <table className="w-full text-sm"><thead><tr className="border-b border-gray-800 text-gray-400 text-xs uppercase"><th className="w-1 p-0"/><th className="text-left p-3">Task</th><th className="text-left p-3 hidden lg:table-cell">Priority</th><th className="text-left p-3 hidden md:table-cell">Workstream</th><th className="text-left p-3 hidden lg:table-cell">Epic</th><th className="text-left p-3">Assignee</th><th className="text-left p-3">Status</th><th className="text-left p-3 hidden md:table-cell">Progress</th><th className="text-left p-3 hidden md:table-cell">Deadline</th><th className="p-3"/></tr></thead>
+            <tbody>{filtered.map(t=>{const prog=taskProgress(t),ws=getWS(t.workstream),mb=getMember(t.assignee),isDone=t.status==="Complete"||t.status==="Complete - RR",pri=PRIORITY_STYLE[t.priority||"N/A"];return <tr key={t.id} ref={el=>taskRefs.current[t.id]=el} className={"border-b border-gray-800 hover:bg-gray-800/50 "+(highlightTask===t.id?"bg-indigo-900/40 ":"")+(isDone?"opacity-60":"")}><td className={"w-1 p-0 border-l-4 "+ws.border}/><td className="p-3"><div className="flex items-center gap-2"><button onClick={()=>toggleTaskDone(t.id)} className={"w-5 h-5 rounded-full border-2 flex-shrink-0 flex items-center justify-center "+(isDone?"bg-green-500 border-green-500":"border-gray-600 hover:border-green-400")}>{isDone&&<span className="text-white text-xs font-bold">✓</span>}</button><span className={"font-medium "+(isDone?"line-through text-gray-500":"text-gray-200")}>{t.name}</span></div>{t.notes&&<div className="text-xs text-gray-500 mt-0.5 truncate max-w-xs pl-7">{t.notes}</div>}{t.checklist&&t.checklist.length>0&&<div className="mt-1 space-y-0.5 pl-7">{t.checklist.map(c=><div key={c.id} className="flex items-center gap-1.5 cursor-pointer" onClick={()=>toggleCLDone(t.id,c.id)}><div className={"w-3.5 h-3.5 rounded border flex-shrink-0 flex items-center justify-center "+(c.done?"bg-indigo-500 border-indigo-500":"border-gray-600")}>{c.done&&<span className="text-white text-xs">✓</span>}</div><span className={"text-xs "+(c.done?"line-through text-gray-500":"text-gray-400")}>{c.text}</span></div>)}</div>}</td><td className="p-3 hidden lg:table-cell"><span className={"px-2 py-0.5 rounded text-xs "+pri.badge}>{t.priority||"N/A"}</span></td><td className="p-3 hidden md:table-cell"><span className={"px-2 py-0.5 rounded text-xs font-semibold "+ws.color+" "+ws.text}>{t.workstream}</span></td><td className="p-3 hidden lg:table-cell text-gray-400 text-xs">{t.epic}</td><td className="p-3"><div className="flex items-center gap-1.5"><Avatar member={mb}/><span className="hidden sm:block text-gray-300">{t.assignee}</span></div></td><td className="p-3"><StatusDropdown value={t.status} onChange={v=>{setTasks(ts=>ts.map(x=>x.id===t.id?Object.assign({},x,{status:v,lastReviewed:fmtDate(TODAY)}):x));addLog("status_change","Status: "+t.name+" to "+v);}} statuses={statuses}/></td><td className="p-3 hidden md:table-cell">{prog!==null?<div className="flex items-center gap-2"><div className="h-1.5 w-16 bg-gray-800 rounded-full overflow-hidden"><div className={"h-full rounded-full "+ws.dot} style={{width:prog+"%"}}/></div><span className="text-xs text-gray-400">{prog}%</span></div>:<span className="text-xs text-gray-600">—</span>}</td><td className="p-3 hidden md:table-cell text-gray-400">{t.deadline||"—"}</td><td className="p-3"><div className="flex gap-1"><button onClick={()=>openEdit(t)} className="text-gray-500 hover:text-white p-1">✏️</button><button onClick={()=>deleteTask(t.id)} className="text-gray-500 hover:text-red-400 p-1">🗑</button></div></td></tr>;})} </tbody></table>
+            {filtered.length===0&&<div className="p-8 text-center text-gray-500">No tasks match filters</div>}
+          </div>
+        </div>}
+        {view==="people"&&<div className="max-w-4xl mx-auto"><h2 className="text-2xl font-bold mb-6">People</h2><div className="grid grid-cols-1 gap-6 md:grid-cols-2">{members.filter(m=>m.name!=="Unassigned").map(m=>{const mt=tasks.filter(t=>t.assignee===m.name),md=mt.filter(t=>t.status==="Complete"||t.status==="Complete - RR").length,ongoing=mt.filter(t=>t.status==="Ongoing"),active=mt.filter(t=>isActive(t)&&t.status!=="Ongoing");return <div key={m.id} className="bg-gray-900 rounded-xl border border-gray-800 p-5"><div className="flex items-center gap-3 mb-4"><AvatarLg member={m}/><div><div className="font-bold text-lg">{m.name}</div><div className="text-gray-400 text-sm">{mt.length} tasks, {md} complete</div></div></div><div className="h-2 bg-gray-800 rounded-full overflow-hidden mb-4"><div className={"h-full rounded-full "+m.bg} style={{width:(mt.length?Math.round(md/mt.length*100):0)+"%"}}/></div>{ongoing.length>0&&<div className="mb-3"><div className="text-xs text-gray-500 uppercase mb-1">Ongoing</div>{ongoing.map(t=><div key={t.id} className="text-sm text-blue-300 py-0.5 cursor-pointer hover:underline" onClick={()=>jumpToTask(t.id)}>• {t.name}</div>)}</div>}{active.length>0&&<div><div className="text-xs text-gray-500 uppercase mb-1">Active</div>{active.slice(0,5).map(t=><div key={t.id} className="text-sm text-gray-300 py-0.5 cursor-pointer hover:underline" onClick={()=>jumpToTask(t.id)}>• {t.name}</div>)}{active.length>5&&<div className="text-xs text-gray-500 mt-1">+{active.length-5} more</div>}</div>}</div>;})} </div></div>}
+        {view==="decisions"&&<DecisionTracker decisions={decisions} setDecisions={setDecisions} members={members} workstreams={workstreams} epics={epics} meetingMode={meetingMode} meetingAttendees={meetingAttendees} addLog={addLog}/>}
+        {view==="settings"&&<SettingsPanel workstreams={workstreams} setWorkstreams={setWorkstreams} statuses={statuses} setStatuses={setStatuses} members={members} setMembers={setMembers} epics={epics} setEpics={setEpics} activityLog={activityLog} gsUrl={gsUrl} setGsUrl={setGsUrl} gsConnected={gsConnected} gsError={gsError} onConnect={connectSheets}/>}
+      </div>
+
+      {showModal&&editTask&&<div className="fixed inset-0 flex items-center justify-center z-50 p-4 overflow-y-auto" style={{background:"rgba(0,0,0,0.75)"}}><div className="bg-gray-900 border border-gray-700 rounded-2xl p-6 w-full my-4" style={{maxWidth:520}}><h3 className="font-bold text-lg mb-4">{editTask.id?"Edit Task":"New Task"}</h3><div className="space-y-3"><div><label className="text-xs text-gray-400 block mb-1">Task Name</label><input value={editTask.name} onChange={e=>setEditTask(t=>Object.assign({},t,{name:e.target.value}))} className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-indigo-500"/></div><div className="grid grid-cols-2 gap-3"><div><label className="text-xs text-gray-400 block mb-1">Workstream</label><select value={editTask.workstream} onChange={e=>setEditTask(t=>Object.assign({},t,{workstream:e.target.value}))} className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm focus:outline-none">{workstreams.map(w=><option key={w.id}>{w.name}</option>)}</select></div><div><label className="text-xs text-gray-400 block mb-1">Epic</label><select value={editTask.epic} onChange={e=>setEditTask(t=>Object.assign({},t,{epic:e.target.value}))} className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm focus:outline-none">{epics.map((ep,i)=><option key={i}>{ep}</option>)}</select></div></div><div className="grid grid-cols-2 gap-3"><div><label className="text-xs text-gray-400 block mb-1">Assignee</label><select value={editTask.assignee} onChange={e=>setEditTask(t=>Object.assign({},t,{assignee:e.target.value}))} className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm focus:outline-none">{members.map(m=><option key={m.id}>{m.name}</option>)}</select></div><div><label className="text-xs text-gray-400 block mb-1">Status</label><select value={editTask.status} onChange={e=>setEditTask(t=>Object.assign({},t,{status:e.target.value}))} className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm focus:outline-none">{statuses.map(s=><option key={s.id}>{s.name}</option>)}</select></div></div><div><label className="text-xs text-gray-400 block mb-2">Priority</label><div className="flex gap-2 flex-wrap">{PRIORITIES.map(p=>{const ps=PRIORITY_STYLE[p];const sel=(editTask.priority||"N/A")===p;return <button key={p} type="button" onClick={()=>setEditTask(t=>Object.assign({},t,{priority:p}))} className={"px-3 py-1 rounded text-xs "+ps.badge+(sel?" ring-2 ring-white scale-105":" opacity-50 hover:opacity-80")}>{p}</button>;})}</div></div><div className="grid grid-cols-2 gap-3"><div><label className="text-xs text-gray-400 block mb-1">Start</label><input type="date" value={editTask.start} onChange={e=>setEditTask(t=>Object.assign({},t,{start:e.target.value}))} className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm focus:outline-none"/></div><div><label className="text-xs text-gray-400 block mb-1">Deadline</label><input type="date" value={editTask.deadline} onChange={e=>setEditTask(t=>Object.assign({},t,{deadline:e.target.value}))} className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm focus:outline-none"/></div></div><div><label className="text-xs text-gray-400 block mb-1">Notes</label><textarea value={editTask.notes} onChange={e=>setEditTask(t=>Object.assign({},t,{notes:e.target.value}))} className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm focus:outline-none h-16 resize-none"/></div><div><div className="flex items-center justify-between mb-2"><label className="text-xs text-gray-400 uppercase tracking-wide">Checklist</label>{editTask.checklist.length>0&&<span className="text-xs text-gray-500">{editTask.checklist.filter(c=>c.done).length}/{editTask.checklist.length} — {Math.round(editTask.checklist.filter(c=>c.done).length/editTask.checklist.length*100)}%</span>}</div>{editTask.checklist.length>0&&<div className="h-1.5 bg-gray-800 rounded-full overflow-hidden mb-2"><div className="h-full bg-indigo-500 rounded-full" style={{width:(editTask.checklist.length?Math.round(editTask.checklist.filter(c=>c.done).length/editTask.checklist.length*100):0)+"%"}}/></div>}<div className="space-y-1.5 mb-2">{editTask.checklist.map(c=><div key={c.id} className="flex items-center gap-2"><input type="checkbox" checked={c.done} onChange={e=>updCLItem(c.id,"done",e.target.checked)} className="rounded w-4 h-4 flex-shrink-0 accent-indigo-500"/><input value={c.text} onChange={e=>updCLItem(c.id,"text",e.target.value)} placeholder="Checklist item..." className="flex-1 bg-gray-800 border border-gray-700 rounded px-2 py-1 text-sm focus:outline-none"/><button onClick={()=>remCLItem(c.id)} className="text-gray-600 hover:text-red-400 text-xs px-1">X</button></div>)}</div><button onClick={addCLItem} className="text-xs text-indigo-400 hover:text-indigo-300">+ Add item</button></div></div><div className="flex justify-end gap-2 mt-5"><button onClick={()=>setShowModal(false)} className="px-4 py-2 bg-gray-800 hover:bg-gray-700 rounded-lg text-sm">Cancel</button><button onClick={saveTask} className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 rounded-lg text-sm font-medium">Save</button></div></div></div>}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(React.createElement(App));
+</script>
+</body>
+</html>
